@@ -1,6 +1,27 @@
 # AWS S3 vs Azure Blob Storage: Checksum Comparison
 
-## 1. Checksum behavior
+## BioLab.run Bucket Model
+
+According to the official BioLab.run documentation, each project has four Cloud Storage buckets:
+
+| Bucket | Purpose | Write access |
+|---|---|---|
+| `raw` | Original sequencer data or uploaded input files | BioLab.run accounts only |
+| `work` | Intermediate files passed between pipeline steps | BioLab.run accounts only |
+| `result` | Outputs delivered by pipeline runs | BioLab.run accounts only |
+| `drive` | Team-owned files shared according to roles | Writers and owners |
+
+BioLab.run writes `raw`, `work`, and `result` through its accounts; this ensures results represent outputs of recorded runs.
+
+## Integration with the Common Storage Interface
+
+The `StorageService` abstraction works with a configured bucket or container without hardcoding BioLab's bucket roles. The application can configure separate storage instances for `raw`, `work`, `result`, and `drive`, all using the same upload and download-verification contract.
+
+Bucket-specific authorization and write restrictions remain the responsibility of BioLab.run's application and cloud IAM layers. Checksum verification provides data-integrity checking; it does not replace access control or prove that a file came from an authorized pipeline run. This sample implements S3 and Azure backends; it does not implement BioLab.run's authorization layer or Google Cloud Storage.
+
+Official reference: <https://docs.biolab.run/workspaces/buckets/>
+
+## Checksum behavior
 
 | Feature | AWS S3 | Azure Blob Storage |
 |---|---|---|
@@ -13,7 +34,7 @@
 
 AWS S3 supports multiple native checksum algorithms, including CRC64-NVME, CRC32, CRC32C, and SHA-256. This implementation explicitly selects SHA-256 for S3.
 
-## 2. Important behavioral differences
+## Important behavioral differences
 
 ### Difference 1: Native checksum configuration
 
@@ -31,34 +52,31 @@ Azurite supports the Azure upload and metadata operations exercised by the tests
 
 Both implementations store a SHA-256 checksum in custom metadata. This provides a consistent application-level verification mechanism even when the providers use different native checksum algorithms.
 
-## 3. Common interface contract
+## Common interface contract
 
-Our `StorageService` interface provides:
+The `StorageService` interface provides a common application-level contract:
 
-- `upload(objectKey, source)`: uploads a file and records its SHA-256 checksum.
-- `downloadAndVerify(objectKey, destination)`: downloads a file, verifies its SHA-256 checksum, and publishes it only after successful verification.
+- `upload(objectKey, source)` calculates the source file's SHA-256 before upload and records it as application metadata with the stored object.
+- `downloadAndVerify(objectKey, destination)` downloads to a temporary location, reads the recorded SHA-256 metadata, calculates SHA-256 for the downloaded content, and compares the values. Missing or mismatched metadata/checksums fail the operation.
 
-The common contract guarantees application-level SHA-256 verification. Native checksum behavior remains provider-specific.
+Only a successfully verified temporary file is moved to the destination. A failed download or verification leaves any existing destination untouched, and temporary files are cleaned up. Provider-native validation is an additional integrity layer; its algorithms and behavior are provider-specific and are not identical.
 
-## BioLab bucket integration
+| Scenario | Expected behavior |
+|---|---|
+| Correct checksum | Download succeeds; verified file replaces the destination. |
+| Incorrect checksum | Download is rejected; temporary data is cleaned up and existing destination is preserved. |
+| Missing checksum metadata | Download is rejected; temporary data is cleaned up and existing destination is preserved. |
+| Download interrupted | Operation fails; temporary data is cleaned up and existing destination is preserved. |
+| Existing destination | Replaced only after successful checksum verification. |
 
-| Bucket | Purpose | Who can write? |
-|---|---|---|
-| `raw` | Original sequencing data and uploaded inputs | BioLab.run only |
-| `work` | Files passed between pipeline steps | BioLab.run only |
-| `result` | Outputs delivered by a run | BioLab.run only |
-| `drive` | Team-shared files | Writers and owners |
-
-The storage abstraction operates on any configured bucket or container without hardcoding these roles. BioLab.run's authorization and service-account layer must continue to enforce the write restrictions: `raw`, `work`, and `result` are writable only by BioLab.run, while `drive` follows team-role permissions. This checksum implementation does not replace or implement access control; checksum verification is an additional integrity guarantee.
-
-## 4. Limitations
+## Limitations
 
 - Emulator tests do not replace tests against real AWS and Azure services.
 - Azure CRC64 download validation is requested by the production implementation, but its response validation is mocked because of the observed Azurite limitation.
 - Metadata-based SHA-256 verification protects against accidental corruption and inconsistency, but does not provide protection against an attacker who can modify both the file and its metadata.
 - Large-file multipart and block-transfer behavior needs additional testing.
 
-## 5. Official documentation
+## Official documentation
 
 - AWS: <https://docs.aws.amazon.com/sdk-for-java/latest/developer-guide/s3-checksums.html>
 - Azure: <https://learn.microsoft.com/azure/storage/blobs/storage-blob-download-java>
