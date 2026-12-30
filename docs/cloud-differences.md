@@ -40,6 +40,17 @@ Our `StorageService` interface provides:
 
 The common contract guarantees application-level SHA-256 verification. Native checksum behavior remains provider-specific.
 
+## BioLab bucket integration
+
+| Bucket | Purpose | Who can write? |
+|---|---|---|
+| `raw` | Original sequencing data and uploaded inputs | BioLab.run only |
+| `work` | Files passed between pipeline steps | BioLab.run only |
+| `result` | Outputs delivered by a run | BioLab.run only |
+| `drive` | Team-shared files | Writers and owners |
+
+The storage abstraction operates on any configured bucket or container without hardcoding these roles. BioLab.run's authorization and service-account layer must continue to enforce the write restrictions: `raw`, `work`, and `result` are writable only by BioLab.run, while `drive` follows team-role permissions. This checksum implementation does not replace or implement access control; checksum verification is an additional integrity guarantee.
+
 ## 4. Limitations
 
 - Emulator tests do not replace tests against real AWS and Azure services.
