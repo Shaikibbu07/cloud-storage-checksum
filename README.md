@@ -85,7 +85,7 @@ The suite contains four checksum unit tests, three Moto-backed S3 tests, and thr
 
 ## Calculate a local file checksum
 
-After compiling, run `Main` with an optional file path. If omitted, it calculates the checksum of `pom.xml`:
+This is a local checksum demonstration only; `Main` does not provide interactive S3 or Azure upload/download. After compiling, run `Main` with an optional file path. If omitted, it calculates the checksum of `pom.xml`:
 
 ```bash
 mvn -q compile
