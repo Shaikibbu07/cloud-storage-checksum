@@ -2,6 +2,34 @@
 
 A Java 17 example of application-level SHA-256 integrity checks for files stored through AWS S3 and Azure Blob Storage. Both cloud implementations follow the `StorageService` interface while using provider-specific native transfer validation.
 
+## How checksum verification works
+
+```text
+Application
+  Upload / download
+       |
+       v
+StorageService
+  Shared upload and download-verification contract
+       |
+       +---------------------------+
+       |                           |
+       v                           v
+S3StorageService            AzureStorageService
+AWS S3                      Azure Blob Storage
+Native SHA-256 selected     Native CRC64 transfer validation
+       |                           |
+       +-------------+-------------+
+                     |
+                     v
+       Application-level SHA-256
+       Stored as object/blob metadata
+```
+
+The two native transfer checksums are provider-specific; they are additional to the application's common SHA-256 check. On download, each service downloads to a temporary file, calculates its SHA-256, and compares it with the SHA-256 recorded in metadata. A match means the verified file can replace the destination. Missing metadata, a mismatch, or a failed download rejects the operation, cleans up the temporary file, and preserves any existing destination.
+
+This shared contract makes application-level verification consistent across both providers without claiming that their native checksum mechanisms are identical.
+
 ## Project structure
 
 ```text
