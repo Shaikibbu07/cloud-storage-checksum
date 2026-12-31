@@ -73,6 +73,8 @@ Only a successfully verified temporary file is moved to the destination. A faile
 
 - Emulator tests do not replace tests against real AWS and Azure services.
 - Azure CRC64 download validation is requested by the production implementation, but its response validation is mocked because of the observed Azurite limitation.
+- The four checksum tests run locally; the three S3 integration tests run against Moto. The three Azure tests use Azurite for upload and metadata operations, while mocking the Azure download response and asserting the requested CRC64 option.
+- No real AWS or Azure cloud operations were performed.
 - Metadata-based SHA-256 verification protects against accidental corruption and inconsistency, but does not provide protection against an attacker who can modify both the file and its metadata.
 - Large-file multipart and block-transfer behavior needs additional testing.
 

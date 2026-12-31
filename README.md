@@ -81,7 +81,7 @@ mvn -Dtest=S3StorageServiceTest test
 mvn -Dtest=AzureStorageServiceTest test
 ```
 
-The suite contains four checksum unit tests, three Moto-backed S3 tests, and three Azure tests. Azurite is used for Azure uploads and metadata operations. Its tested version does not acknowledge the structured CRC64 download response, so the Azure download response is mocked while verifying the requested CRC64 option and application-level SHA-256 behavior.
+The suite contains four local checksum unit tests, three S3 integration tests against Moto, and three Azure tests. The S3 failure tests reject missing or incorrect SHA-256 metadata and confirm that the existing destination is preserved. Azurite is used for Azure uploads and metadata operations. Its tested version does not acknowledge the structured CRC64 download response, so Azure download responses are mocked while verifying that CRC64 was requested and exercising application-level SHA-256 success and failure handling. No real AWS or Azure cloud operations are performed by this test suite.
 
 ## Calculate a local file checksum
 

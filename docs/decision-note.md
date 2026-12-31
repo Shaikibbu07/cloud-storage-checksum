@@ -18,9 +18,9 @@ S3 uses native SHA-256 checksum support with `ChecksumMode.ENABLED`. Azure uses 
 
 ## Testing and limitations
 
-Ten tests pass: four checksum unit tests, three Moto-backed S3 tests, and three Azure tests. Azure tests use Azurite for upload and metadata operations; download behavior is mocked because Azurite does not acknowledge the structured CRC64 response used by this implementation.
+Ten tests pass: four local checksum unit tests, three S3 integration tests against Moto, and three Azure tests. Azure tests use Azurite for upload and metadata operations; the Azure download response is mocked because Azurite does not acknowledge the structured CRC64 response used by this implementation. The mock verifies that the SDK is asked to use CRC64 and exercises application-level checksum verification.
 
-Azurite does not replace validation against Azure itself. Real AWS and Azure service integration has not yet been tested.
+No real AWS or Azure cloud operations were performed. Emulator tests do not replace service-side validation against AWS and Azure.
 
 Metadata-based SHA-256 verification detects accidental corruption and inconsistency, but does not protect against an attacker able to modify both the stored content and its metadata.
 
